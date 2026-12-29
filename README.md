@@ -3,7 +3,7 @@
 Proyecto extraordinario de Ingeniería de Software 2 (ULPGC): sistema para registrar asistencia,
 definir horarios y consultar su cumplimiento.
 
-> Proyecto en desarrollo. De momento incluye el modelo de dominio de los horarios y su asignación.
+> Proyecto en desarrollo. De momento incluye el modelo de dominio de los horarios, su asignación y los fichajes.
 
 ## Requisitos
 
@@ -34,3 +34,9 @@ Un tramo que cruza la medianoche pertenece al día en que empieza.
 1. Excepción personal (`ScheduleException`): permiso, baja u horario especial.
 2. Festivo, salvo que el horario indique que se trabaja en festivos.
 3. Horario asignado (`Assignment`): el personal tiene prioridad sobre el del grupo.
+
+## Fichajes
+
+`TimeSheet` guarda los fichajes de una persona en orden, los agrupa en sesiones y suma las horas trabajadas.
+Rechaza los duplicados (mismo tipo en menos de un minuto), los que llegan fuera de orden, una entrada
+con otra ya abierta y una salida sin entrada previa.

@@ -3,7 +3,7 @@
 Proyecto extraordinario de Ingeniería de Software 2 (ULPGC): sistema para registrar asistencia,
 definir horarios y consultar su cumplimiento.
 
-> Proyecto en desarrollo. De momento incluye el modelo de dominio de los horarios.
+> Proyecto en desarrollo. De momento incluye el modelo de dominio de los horarios y su asignación.
 
 ## Requisitos
 
@@ -26,3 +26,11 @@ mvn test
 | Guardias | `OnCallSchedule` | Guardia médica de 24 horas, presencial o localizada |
 
 Un tramo que cruza la medianoche pertenece al día en que empieza.
+
+## Asignaciones y calendario
+
+`WorkCalendar` decide qué trabajo se espera de una persona en una fecha, con esta prioridad:
+
+1. Excepción personal (`ScheduleException`): permiso, baja u horario especial.
+2. Festivo, salvo que el horario indique que se trabaja en festivos.
+3. Horario asignado (`Assignment`): el personal tiene prioridad sobre el del grupo.

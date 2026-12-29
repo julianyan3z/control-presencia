@@ -1,0 +1,28 @@
+# Control de presencia
+
+Proyecto extraordinario de Ingeniería de Software 2 (ULPGC): sistema para registrar asistencia,
+definir horarios y consultar su cumplimiento.
+
+> Proyecto en desarrollo. De momento incluye el modelo de dominio de los horarios.
+
+## Requisitos
+
+- JDK 21 o superior
+- Maven 3.9 o superior
+
+## Compilar y probar
+
+```bash
+mvn test
+```
+
+## Tipos de horario
+
+| Tipo | Clase | Ejemplo |
+| --- | --- | --- |
+| Corrido | `ContinuousSchedule` | Oficina, de lunes a viernes de 08:00 a 15:00 |
+| Partido | `SplitSchedule` | Restaurante, de 12:00 a 16:00 y de 20:00 a 00:00 |
+| Turnos rotatorios | `RotatingShiftSchedule` | Planta de hospital: mañana, noche y libre, en ciclo |
+| Guardias | `OnCallSchedule` | Guardia médica de 24 horas, presencial o localizada |
+
+Un tramo que cruza la medianoche pertenece al día en que empieza.

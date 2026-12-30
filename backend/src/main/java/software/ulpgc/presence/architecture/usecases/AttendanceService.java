@@ -59,8 +59,6 @@ public final class AttendanceService implements AttendanceUseCases {
     }
 
     private TimeSheet timeSheetOf(String personId) {
-        TimeSheet timeSheet = new TimeSheet(personId);
-        events.findByPerson(personId).forEach(timeSheet::register);
-        return timeSheet;
+        return TimeSheet.of(personId, events.findByPerson(personId));
     }
 }

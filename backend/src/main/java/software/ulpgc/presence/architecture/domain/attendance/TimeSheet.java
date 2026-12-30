@@ -26,6 +26,12 @@ public final class TimeSheet {
         this.personId = personId;
     }
 
+    public static TimeSheet of(String personId, List<ClockEvent> events) {
+        TimeSheet timeSheet = new TimeSheet(personId);
+        for (ClockEvent event : events) timeSheet.register(event);
+        return timeSheet;
+    }
+
     public void register(ClockEvent event) {
         if (!event.personId().equals(personId)) {
             throw new IllegalArgumentException("The clock event belongs to another person");

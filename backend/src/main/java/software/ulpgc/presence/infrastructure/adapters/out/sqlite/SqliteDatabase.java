@@ -2,63 +2,72 @@ package software.ulpgc.presence.infrastructure.adapters.out.sqlite;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 
-/** Opens the database file and creates the tables the first time. */
+/** Runs SQL against the database file. Its methods are synchronized because they share one connection. */
 public final class SqliteDatabase implements AutoCloseable {
-    private static final List<String> SCHEMA = List.of(
-            """
-            CREATE TABLE IF NOT EXISTS people (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                group_name TEXT NOT NULL
-            )
-            """,
-            """
-            CREATE TABLE IF NOT EXISTS clock_events (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                person_id TEXT NOT NULL REFERENCES people(id),
-                type TEXT NOT NULL,
-                occurred_at TEXT NOT NULL,
-                origin TEXT NOT NULL
-            )
-            """,
-            "CREATE INDEX IF NOT EXISTS clock_events_by_person ON clock_events(person_id, id)",
-            """
-            CREATE TRIGGER IF NOT EXISTS clock_events_cannot_change BEFORE UPDATE ON clock_events
-            BEGIN SELECT RAISE(ABORT, 'Clock events cannot be modified'); END
-            """,
-            """
-            CREATE TRIGGER IF NOT EXISTS clock_events_cannot_be_deleted BEFORE DELETE ON clock_events
-            BEGIN SELECT RAISE(ABORT, 'Clock events cannot be deleted'); END
-            """);
-
     private final Connection connection;
 
     public SqliteDatabase(String file) {
         try {
             connection = DriverManager.getConnection("jdbc:sqlite:" + file);
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("PRAGMA foreign_keys = ON");
-                for (String sql : SCHEMA) statement.execute(sql);
-            }
+        } catch (SQLException exception) {
+            throw new DatabaseException(exception);
+        }
+        execute("PRAGMA foreign_keys = ON");
+        Schema.STATEMENTS.forEach(this::execute);
+    }
+
+    synchronized void execute(String sql, Object... parameters) {
+        try (PreparedStatement statement = prepare(sql, parameters)) {
+            statement.execute();
         } catch (SQLException exception) {
             throw new DatabaseException(exception);
         }
     }
 
-    Connection connection() {
-        return connection;
+    synchronized <T> List<T> query(String sql, RowMapper<T> mapper, Object... parameters) {
+        try (PreparedStatement statement = prepare(sql, parameters); ResultSet rows = statement.executeQuery()) {
+            List<T> results = new ArrayList<>();
+            while (rows.next()) results.add(mapper.map(rows));
+            return results;
+        } catch (SQLException exception) {
+            throw new DatabaseException(exception);
+        }
+    }
+
+    /** Applies all the changes made by the action, or none of them if it fails. */
+    synchronized void transaction(Runnable action) {
+        execute("BEGIN");
+        try {
+            action.run();
+            execute("COMMIT");
+        } catch (RuntimeException exception) {
+            execute("ROLLBACK");
+            throw exception;
+        }
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         try {
             connection.close();
         } catch (SQLException exception) {
             throw new DatabaseException(exception);
         }
+    }
+
+    private PreparedStatement prepare(String sql, Object... parameters) throws SQLException {
+        PreparedStatement statement = connection.prepareStatement(sql);
+        for (int i = 0; i < parameters.length; i++) statement.setObject(i + 1, parameters[i]);
+        return statement;
+    }
+
+    interface RowMapper<T> {
+        T map(ResultSet row) throws SQLException;
     }
 }

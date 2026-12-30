@@ -3,48 +3,28 @@ package software.ulpgc.presence.infrastructure.adapters.out.sqlite;
 import software.ulpgc.presence.architecture.domain.attendance.ClockEvent;
 import software.ulpgc.presence.architecture.ports.out.ClockEventRepository;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 public final class SqliteClockEventRepository implements ClockEventRepository {
-    private final Connection connection;
+    private final SqliteDatabase database;
 
     public SqliteClockEventRepository(SqliteDatabase database) {
-        this.connection = database.connection();
+        this.database = database;
     }
 
     @Override
     public void add(ClockEvent event) {
-        try (PreparedStatement insert = connection.prepareStatement(
-                "INSERT INTO clock_events (person_id, type, occurred_at, origin) VALUES (?, ?, ?, ?)")) {
-            insert.setString(1, event.personId());
-            insert.setString(2, event.type().name());
-            insert.setString(3, event.at().toString());
-            insert.setString(4, event.origin().name());
-            insert.executeUpdate();
-        } catch (SQLException exception) {
-            throw new DatabaseException(exception);
-        }
+        database.execute("INSERT INTO clock_events (person_id, type, occurred_at, origin) VALUES (?, ?, ?, ?)",
+                event.personId(), event.type().name(), event.at().toString(), event.origin().name());
     }
 
     @Override
     public List<ClockEvent> findByPerson(String personId) {
-        try (PreparedStatement query = connection.prepareStatement(
-                "SELECT * FROM clock_events WHERE person_id = ? ORDER BY id")) {
-            query.setString(1, personId);
-            try (ResultSet rows = query.executeQuery()) {
-                List<ClockEvent> events = new ArrayList<>();
-                while (rows.next()) events.add(toClockEvent(rows));
-                return events;
-            }
-        } catch (SQLException exception) {
-            throw new DatabaseException(exception);
-        }
+        return database.query("SELECT * FROM clock_events WHERE person_id = ? ORDER BY id",
+                SqliteClockEventRepository::toClockEvent, personId);
     }
 
     private static ClockEvent toClockEvent(ResultSet row) throws SQLException {

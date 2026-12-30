@@ -3,7 +3,7 @@
 Proyecto extraordinario de Ingeniería de Software 2 (ULPGC): sistema para registrar asistencia,
 definir horarios y consultar su cumplimiento.
 
-> Proyecto en desarrollo. De momento incluye el backend con su API. Faltan los frontends.
+> Proyecto en desarrollo. Incluye el backend y las tres webs. Faltan Docker, las capturas y la idea propia.
 
 ## Requisitos
 
@@ -33,10 +33,29 @@ Se configura con variables de entorno:
 | `PRESENCE_DB` | `presence.db` | Archivo de la base de datos |
 | `PRESENCE_ZONE` | `Atlantic/Canary` | Zona horaria de los fichajes |
 | `PRESENCE_EXAMPLE_DATA` | `true` | Cargar datos de ejemplo si la base de datos está vacía |
+| `PRESENCE_WEB_ORIGIN` | `http://localhost:8081` | Dirección desde la que se sirven las webs |
 
 Los datos de ejemplo son cuatro personas ficticias, de `P001` a `P004`, con un horario de cada tipo.
 Incluyen fichajes de la semana anterior con un retraso, una salida temprana y una salida sin fichar.
 Para empezar de cero, para el backend y borra el archivo `presence.db`.
+
+## Ejecutar las webs
+
+Con el backend en marcha, en otra terminal:
+
+```bash
+cd frontend
+jwebserver -p 8081
+```
+
+`jwebserver` viene con el JDK, en su carpeta `bin`. Después se abre `http://localhost:8081`
+(con `localhost`, no con `127.0.0.1`, porque el backend solo acepta esa dirección).
+
+| Web | Dirección | Para qué sirve |
+| --- | --- | --- |
+| Fichar | `/clock/` | Registrar entradas y salidas |
+| Consulta | `/reports/` | Estado del día, horas e incidencias por persona y periodo |
+| Horarios | `/schedules/` | Crear y asignar horarios, festivos y permisos |
 
 ## Tipos de horario
 
@@ -103,6 +122,19 @@ El backend sigue una arquitectura hexagonal. Las dependencias apuntan siempre ha
 
 `AttendanceService` usa siempre la hora del servidor. Para entrar hace falta un horario asignado en esa fecha;
 para salir no, porque un turno de noche puede terminar cuando la asignación ya ha acabado.
+
+## Arquitectura de las webs
+
+Cada web tiene su carpeta con su HTML, su CSS y su JavaScript, sin librerías. Las tres comparten `frontend/shared`:
+
+| Archivo | Contenido |
+| --- | --- |
+| `presence-api.js` | Puerto: lo que las webs necesitan del backend |
+| `http-presence-api.js` | Adaptador que lo cumple con HTTP y JSON |
+| `api.js` | Elige el adaptador |
+
+Las páginas solo conocen el puerto. Para comunicarse de otra forma basta con escribir otro adaptador
+y cambiar `api.js`.
 
 ## Modelo de datos
 

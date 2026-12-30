@@ -10,7 +10,6 @@ import java.util.List;
 
 /** Compares work sessions with the planned intervals. Remote on-call duties never produce incidents. */
 public final class IncidentDetector {
-    private static final Duration EARLY_ARRIVAL_MARGIN = Duration.ofHours(2);
     private static final Duration CLOCK_OUT_MARGIN = Duration.ofHours(2);
 
     private final Duration tolerance;
@@ -77,19 +76,8 @@ public final class IncidentDetector {
     private static List<WorkSession> sessionsIn(PlannedInterval interval, List<WorkSession> sessions) {
         List<WorkSession> result = new ArrayList<>();
         for (WorkSession session : sessions) {
-            if (belongsTo(interval, session)) result.add(session);
+            if (session.belongsTo(interval)) result.add(session);
         }
         return result;
-    }
-
-    private static boolean belongsTo(PlannedInterval interval, WorkSession session) {
-        if (!session.start().isBefore(interval.end())) return false;
-        if (session.isOpen()) return startsCloseTo(interval, session);
-        return session.end().orElseThrow().isAfter(interval.start());
-    }
-
-    /** An open session has no known end, so it only counts when it started close to the interval. */
-    private static boolean startsCloseTo(PlannedInterval interval, WorkSession session) {
-        return !session.start().isBefore(interval.start().minus(EARLY_ARRIVAL_MARGIN));
     }
 }

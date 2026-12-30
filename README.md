@@ -65,12 +65,30 @@ El backend sigue una arquitectura hexagonal. Las dependencias apuntan siempre ha
 | --- | --- |
 | `architecture.domain` | Reglas de horarios, calendario, fichajes e incidencias |
 | `architecture.ports.in` | Operaciones que ofrece la aplicación, como `AttendanceUseCases` |
-| `architecture.ports.out` | Lo que la aplicación necesita de fuera: `PersonRepository`, `ClockEventRepository` y `WorkCalendarProvider` |
+| `architecture.ports.out` | Lo que la aplicación necesita de fuera: `PersonRepository`, `ClockEventRepository`, `ScheduleRepository` y `CalendarRepository` |
 | `architecture.usecases` | Implementación de los casos de uso, como `AttendanceService` |
 | `infrastructure.adapters.out.sqlite` | Repositorios que guardan los datos en SQLite |
 
 `AttendanceService` usa siempre la hora del servidor. Para entrar hace falta un horario asignado en esa fecha;
 para salir no, porque un turno de noche puede terminar cuando la asignación ya ha acabado.
+
+## Modelo de datos
+
+La base de datos es un archivo SQLite. Las tablas se crean solas la primera vez, en `Schema`.
+
+| Tablas | Qué guardan |
+| --- | --- |
+| `people` | Personas y su grupo |
+| `clock_events` | Fichajes: persona, tipo, fecha y hora, y origen |
+| `schedules` | Datos comunes de todos los horarios: tipo, nombre, tolerancia y si se trabaja en festivos |
+| `schedule_days`, `schedule_slots` | Días y tramos de los horarios corridos y partidos |
+| `rotation_shifts` | Turnos del ciclo rotatorio, en orden |
+| `on_call_duties` | Guardias: inicio, duración y modalidad |
+| `assignments` | Horario asignado a una persona o a un grupo durante un periodo |
+| `holidays` | Festivos |
+| `schedule_exceptions`, `exception_slots` | Permisos, bajas u horarios especiales de una persona |
+
+Las incidencias no se guardan: se calculan a partir de los fichajes y del horario.
 
 ## Trazabilidad
 

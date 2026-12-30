@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fichar | Control de presencia</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../shared/styles.css">
+    <link rel="stylesheet" href="clock.css">
+    <script type="module" src="clock.js"></script>
+</head>
+<body>
+<nav class="menu">
+    <strong>Control de presencia</strong>
+    <a href="../clock/" aria-current="page">Fichar</a>
+    <a href="../reports/">Consulta</a>
+    <a href="../schedules/">Horarios</a>
+</nav>
+<main class="kiosk">
+    <h1 id="today"></h1>
+    <p id="time" class="time"></p>
+    <section class="card">
+        <label>¿Quién eres?
+            <select id="person"><option value="">Elige tu nombre</option></select>
+        </label>
+        <p id="state" class="state"></p>
+        <div class="buttons">
+            <button id="in" type="button" disabled>Entrada</button>
+            <button id="out" type="button" disabled>Salida</button>
+        </div>
+        <p id="message" class="message" role="status"></p>
+    </section>
+    <section id="recent" class="card" hidden>
+        <h2>Fichajes de ayer y hoy</h2>
+        <ul id="events" class="events"></ul>
+    </section>
+</main>
+</body>
+</html>

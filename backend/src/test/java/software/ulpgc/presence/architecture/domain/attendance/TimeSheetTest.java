@@ -57,6 +57,16 @@ class TimeSheetTest {
     }
 
     @Test
+    void allows_a_new_session_after_a_forgotten_clock_out() {
+        register(Type.IN, 8);
+        register(Type.IN, 32);
+        register(Type.OUT, 39);
+
+        assertThat(timeSheet.sessions()).extracting(WorkSession::isOpen).containsExactly(true, false);
+        assertThat(timeSheet.worked()).isEqualTo(Duration.ofHours(7));
+    }
+
+    @Test
     void does_not_accept_events_from_another_person() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> timeSheet.register(event("P002", Type.IN, MIDNIGHT)));

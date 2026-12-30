@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import io.javalin.Javalin;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
-import io.javalin.http.HttpResponseException;
 import software.ulpgc.presence.architecture.domain.attendance.ClockEvent;
 import software.ulpgc.presence.architecture.domain.calendar.Person;
 import software.ulpgc.presence.architecture.domain.schedule.Schedule;
@@ -15,7 +14,6 @@ import software.ulpgc.presence.infrastructure.adapters.in.http.CalendarJson.Assi
 import software.ulpgc.presence.infrastructure.adapters.in.http.CalendarJson.ExceptionJson;
 import software.ulpgc.presence.infrastructure.adapters.in.http.CalendarJson.HolidayJson;
 import software.ulpgc.presence.infrastructure.adapters.in.http.CalendarJson.PersonJson;
-import software.ulpgc.presence.infrastructure.adapters.in.http.ErrorHandler.HttpError;
 
 import java.util.Map;
 
@@ -52,30 +50,51 @@ public final class HttpApi implements AutoCloseable {
 
     private void addRoutes(RoutesConfig routes) {
         routes.get("/api/health", ctx -> reply(ctx, 200, Map.of("status", "ok")));
-        routes.get("/api/people", ctx ->
-                reply(ctx, 200, people.findAll().stream().map(PersonJson::from).toList()));
+        addPeopleRoutes(routes);
+        addScheduleRoutes(routes);
+        addCalendarRoutes(routes);
+        new ErrorRoutes(gson).addTo(routes);
+    }
+
+    private void addPeopleRoutes(RoutesConfig routes) {
+        routes.get("/api/people", this::listPeople);
         routes.post("/api/people", this::addPerson);
         routes.get("/api/people/{id}/presence", this::getPresence);
         routes.post("/api/clock-events", this::registerClockEvent);
-        routes.get("/api/schedules", ctx ->
-                reply(ctx, 200, schedules.findAll().stream().map(ScheduleJson::from).toList()));
-        routes.post("/api/schedules", this::addSchedule);
-        routes.get("/api/assignments", ctx ->
-                reply(ctx, 200, schedules.assignments().stream().map(AssignmentJson::from).toList()));
-        routes.post("/api/assignments", this::assignSchedule);
-        routes.get("/api/holidays", ctx ->
-                reply(ctx, 200, schedules.holidays().stream().map(HolidayJson::from).toList()));
-        routes.post("/api/holidays", this::addHoliday);
-        routes.get("/api/exceptions", ctx ->
-                reply(ctx, 200, schedules.exceptions().stream().map(ExceptionJson::from).toList()));
-        routes.post("/api/exceptions", this::addException);
-        routes.exception(Exception.class, this::replyError);
-        routes.exception(HttpResponseException.class, this::replyError);
     }
 
-    private void replyError(Exception exception, Context ctx) {
-        HttpError error = ErrorHandler.toHttp(exception);
-        reply(ctx, error.status(), error.body());
+    private void addScheduleRoutes(RoutesConfig routes) {
+        routes.get("/api/schedules", this::listSchedules);
+        routes.post("/api/schedules", this::addSchedule);
+        routes.get("/api/assignments", this::listAssignments);
+        routes.post("/api/assignments", this::assignSchedule);
+    }
+
+    private void addCalendarRoutes(RoutesConfig routes) {
+        routes.get("/api/holidays", this::listHolidays);
+        routes.post("/api/holidays", this::addHoliday);
+        routes.get("/api/exceptions", this::listExceptions);
+        routes.post("/api/exceptions", this::addException);
+    }
+
+    private void listPeople(Context ctx) {
+        reply(ctx, 200, people.findAll().stream().map(PersonJson::from).toList());
+    }
+
+    private void listSchedules(Context ctx) {
+        reply(ctx, 200, schedules.findAll().stream().map(ScheduleJson::from).toList());
+    }
+
+    private void listAssignments(Context ctx) {
+        reply(ctx, 200, schedules.assignments().stream().map(AssignmentJson::from).toList());
+    }
+
+    private void listHolidays(Context ctx) {
+        reply(ctx, 200, schedules.holidays().stream().map(HolidayJson::from).toList());
+    }
+
+    private void listExceptions(Context ctx) {
+        reply(ctx, 200, schedules.exceptions().stream().map(ExceptionJson::from).toList());
     }
 
     private void addPerson(Context ctx) {

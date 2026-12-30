@@ -7,7 +7,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /** Compares work sessions with the planned intervals. Remote on-call duties never produce incidents. */
 public final class IncidentDetector {
@@ -21,53 +20,76 @@ public final class IncidentDetector {
     }
 
     public List<Incident> detect(List<PlannedInterval> planned, List<WorkSession> sessions, LocalDateTime now) {
-        return planned.stream()
-                .filter(PlannedInterval::attendanceRequired)
-                .filter(interval -> now.isAfter(interval.start().plus(tolerance)))
-                .flatMap(interval -> detectIn(interval, sessionsIn(interval, sessions), now).stream())
-                .toList();
-    }
-
-    private List<Incident> detectIn(PlannedInterval interval, List<WorkSession> sessions, LocalDateTime now) {
-        boolean finished = !now.isBefore(interval.end());
-        if (sessions.isEmpty()) {
-            return List.of(finished
-                    ? new Incident(Type.ABSENCE, interval, interval.duration())
-                    : new Incident(Type.LATE_ARRIVAL, interval, Duration.between(interval.start(), now)));
-        }
         List<Incident> incidents = new ArrayList<>();
-        lateArrival(interval, sessions.getFirst()).ifPresent(incidents::add);
-        if (finished) departure(interval, sessions.getLast(), now).ifPresent(incidents::add);
+        for (PlannedInterval interval : planned) {
+            boolean shouldHaveStarted = now.isAfter(interval.start().plus(tolerance));
+            if (interval.attendanceRequired() && shouldHaveStarted) {
+                incidents.addAll(detectIn(interval, sessionsIn(interval, sessions), now));
+            }
+        }
         return incidents;
     }
 
-    private Optional<Incident> lateArrival(PlannedInterval interval, WorkSession first) {
-        return first.start().isAfter(interval.start().plus(tolerance))
-                ? Optional.of(new Incident(Type.LATE_ARRIVAL, interval, Duration.between(interval.start(), first.start())))
-                : Optional.empty();
+    private List<Incident> detectIn(PlannedInterval interval, List<WorkSession> sessions, LocalDateTime now) {
+        if (sessions.isEmpty()) return List.of(notArrived(interval, now));
+
+        List<Incident> incidents = new ArrayList<>();
+        WorkSession first = sessions.getFirst();
+        WorkSession last = sessions.getLast();
+        if (isLate(first, interval)) incidents.add(lateArrival(interval, first.start()));
+        if (hasForgottenClockOut(last, interval, now)) incidents.add(missingClockOut(interval));
+        if (hasLeftEarly(last, interval, now)) incidents.add(earlyDeparture(interval, last));
+        return incidents;
     }
 
-    private Optional<Incident> departure(PlannedInterval interval, WorkSession last, LocalDateTime now) {
-        if (last.isOpen()) {
-            return now.isAfter(interval.end().plus(CLOCK_OUT_MARGIN))
-                    ? Optional.of(new Incident(Type.MISSING_CLOCK_OUT, interval, Duration.ZERO))
-                    : Optional.empty();
-        }
-        LocalDateTime end = last.end().orElseThrow();
-        return end.isBefore(interval.end().minus(tolerance))
-                ? Optional.of(new Incident(Type.EARLY_DEPARTURE, interval, Duration.between(end, interval.end())))
-                : Optional.empty();
+    private boolean isLate(WorkSession session, PlannedInterval interval) {
+        return session.start().isAfter(interval.start().plus(tolerance));
+    }
+
+    private boolean hasForgottenClockOut(WorkSession session, PlannedInterval interval, LocalDateTime now) {
+        return session.isOpen() && now.isAfter(interval.end().plus(CLOCK_OUT_MARGIN));
+    }
+
+    private boolean hasLeftEarly(WorkSession session, PlannedInterval interval, LocalDateTime now) {
+        if (session.isOpen() || now.isBefore(interval.end())) return false;
+        return session.end().orElseThrow().isBefore(interval.end().minus(tolerance));
+    }
+
+    private static Incident notArrived(PlannedInterval interval, LocalDateTime now) {
+        return now.isBefore(interval.end())
+                ? lateArrival(interval, now)
+                : new Incident(Type.ABSENCE, interval, interval.duration());
+    }
+
+    private static Incident lateArrival(PlannedInterval interval, LocalDateTime arrival) {
+        return new Incident(Type.LATE_ARRIVAL, interval, Duration.between(interval.start(), arrival));
+    }
+
+    private static Incident missingClockOut(PlannedInterval interval) {
+        return new Incident(Type.MISSING_CLOCK_OUT, interval, Duration.ZERO);
+    }
+
+    private static Incident earlyDeparture(PlannedInterval interval, WorkSession session) {
+        Duration missed = Duration.between(session.end().orElseThrow(), interval.end());
+        return new Incident(Type.EARLY_DEPARTURE, interval, missed);
     }
 
     private static List<WorkSession> sessionsIn(PlannedInterval interval, List<WorkSession> sessions) {
-        return sessions.stream().filter(session -> belongsTo(interval, session)).toList();
+        List<WorkSession> result = new ArrayList<>();
+        for (WorkSession session : sessions) {
+            if (belongsTo(interval, session)) result.add(session);
+        }
+        return result;
+    }
+
+    private static boolean belongsTo(PlannedInterval interval, WorkSession session) {
+        if (!session.start().isBefore(interval.end())) return false;
+        if (session.isOpen()) return startsCloseTo(interval, session);
+        return session.end().orElseThrow().isAfter(interval.start());
     }
 
     /** An open session has no known end, so it only counts when it started close to the interval. */
-    private static boolean belongsTo(PlannedInterval interval, WorkSession session) {
-        if (!session.start().isBefore(interval.end())) return false;
-        return session.end()
-                .map(end -> end.isAfter(interval.start()))
-                .orElseGet(() -> !session.start().isBefore(interval.start().minus(EARLY_ARRIVAL_MARGIN)));
+    private static boolean startsCloseTo(PlannedInterval interval, WorkSession session) {
+        return !session.start().isBefore(interval.start().minus(EARLY_ARRIVAL_MARGIN));
     }
 }

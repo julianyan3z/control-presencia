@@ -3,7 +3,7 @@
 Proyecto extraordinario de Ingeniería de Software 2 (ULPGC): sistema para registrar asistencia,
 definir horarios y consultar su cumplimiento.
 
-> Proyecto en desarrollo. De momento incluye el dominio, el caso de uso de fichar y el guardado en SQLite.
+> Proyecto en desarrollo. De momento incluye el backend con su API. Faltan la consulta de informes y los frontends.
 
 ## Requisitos
 
@@ -15,6 +15,27 @@ definir horarios y consultar su cumplimiento.
 ```bash
 mvn test
 ```
+
+## Ejecutar el backend
+
+```bash
+mvn -pl backend compile exec:java
+```
+
+Queda disponible en `http://localhost:8080/api`; por ejemplo, `http://localhost:8080/api/people`.
+Las rutas, los cuerpos y los errores están en el [contrato de la API](docs/api-contract.md).
+
+Se configura con variables de entorno:
+
+| Variable | Por defecto | Uso |
+| --- | --- | --- |
+| `PRESENCE_PORT` | `8080` | Puerto HTTP |
+| `PRESENCE_DB` | `presence.db` | Archivo de la base de datos |
+| `PRESENCE_ZONE` | `Atlantic/Canary` | Zona horaria de los fichajes |
+| `PRESENCE_EXAMPLE_DATA` | `true` | Cargar datos de ejemplo si la base de datos está vacía |
+
+Los datos de ejemplo son cuatro personas ficticias, de `P001` a `P004`, con un horario de cada tipo.
+Para empezar de cero, para el backend y borra el archivo `presence.db`.
 
 ## Tipos de horario
 
@@ -60,13 +81,15 @@ En un horario partido se evalúa cada tramo por separado. Las guardias localizad
 ## Arquitectura del backend
 
 El backend sigue una arquitectura hexagonal. Las dependencias apuntan siempre hacia el dominio.
+`Main` crea todas las piezas y las conecta.
 
 | Paquete | Contenido |
 | --- | --- |
 | `architecture.domain` | Reglas de horarios, calendario, fichajes e incidencias |
-| `architecture.ports.in` | Operaciones que ofrece la aplicación, como `AttendanceUseCases` |
+| `architecture.ports.in` | Operaciones que ofrece la aplicación, como `AttendanceUseCases` o `ScheduleUseCases` |
 | `architecture.ports.out` | Lo que la aplicación necesita de fuera: `PersonRepository`, `ClockEventRepository`, `ScheduleRepository` y `CalendarRepository` |
 | `architecture.usecases` | Implementación de los casos de uso, como `AttendanceService` |
+| `infrastructure.adapters.in.http` | API HTTP: traduce entre JSON y los casos de uso |
 | `infrastructure.adapters.out.sqlite` | Repositorios que guardan los datos en SQLite |
 
 `AttendanceService` usa siempre la hora del servidor. Para entrar hace falta un horario asignado en esa fecha;

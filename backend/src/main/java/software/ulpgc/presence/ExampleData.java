@@ -29,10 +29,12 @@ import java.util.List;
 final class ExampleData {
     private final PeopleUseCases people;
     private final ScheduleUseCases schedules;
+    private final ExampleClockEvents clockEvents;
 
-    ExampleData(PeopleUseCases people, ScheduleUseCases schedules) {
+    ExampleData(PeopleUseCases people, ScheduleUseCases schedules, ExampleClockEvents clockEvents) {
         this.people = people;
         this.schedules = schedules;
+        this.clockEvents = clockEvents;
     }
 
     void addIfEmpty(LocalDate today) {
@@ -41,6 +43,7 @@ final class ExampleData {
         addSchedules(today);
         addHolidays(today.getYear());
         addHolidays(today.getYear() + 1);
+        clockEvents.addWeekBefore(today);
     }
 
     private void addPeople() {
@@ -51,7 +54,7 @@ final class ExampleData {
     }
 
     private void addSchedules(LocalDate today) {
-        LocalDate start = today.withDayOfMonth(1);
+        LocalDate start = today.minusMonths(1);
         assign(office(), new ToGroup("oficina"), start);
         assign(restaurant(), new ToGroup("restaurante"), start);
         assign(hospitalWard(start), new ToGroup("hospital"), start);

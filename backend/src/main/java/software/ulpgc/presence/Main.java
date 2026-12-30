@@ -35,7 +35,10 @@ public final class Main {
         var schedules = new ScheduleService(scheduleRepository, calendarRepository, personRepository);
         var attendance = new AttendanceService(personRepository, clockEventRepository, calendarRepository, clock);
         var reports = new ReportService(personRepository, clockEventRepository, calendarRepository, clock);
-        if (configuration.exampleData()) new ExampleData(people, schedules).addIfEmpty(LocalDate.now(clock));
+        if (configuration.exampleData()) {
+            new ExampleData(people, schedules, new ExampleClockEvents(clockEventRepository))
+                    .addIfEmpty(LocalDate.now(clock));
+        }
         return new HttpApi(people, schedules, attendance, reports);
     }
 

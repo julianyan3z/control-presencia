@@ -47,7 +47,7 @@ public final class AttendanceService implements AttendanceUseCases {
     }
 
     private Person findPerson(String personId) {
-        return people.findById(personId).orElseThrow(() -> new PersonNotFoundException(personId));
+        return people.findById(personId).orElseThrow(() -> new NotFoundException(NotFoundException.Resource.PERSON, personId));
     }
 
     private void requireSchedule(Person person, LocalDate date) {

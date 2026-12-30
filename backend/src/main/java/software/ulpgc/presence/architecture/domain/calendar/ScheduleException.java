@@ -19,4 +19,8 @@ public record ScheduleException(String id, String personId, DatePeriod period, S
     public boolean appliesTo(Person person, LocalDate date) {
         return personId.equals(person.id()) && period.contains(date);
     }
+
+    public boolean conflictsWith(ScheduleException other) {
+        return personId.equals(other.personId) && period.overlaps(other.period);
+    }
 }

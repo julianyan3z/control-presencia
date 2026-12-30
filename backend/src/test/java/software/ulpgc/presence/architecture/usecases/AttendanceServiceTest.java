@@ -54,9 +54,9 @@ class AttendanceServiceTest {
     void rejects_unknown_people() {
         AttendanceService service = serviceAt(MONDAY.atTime(8, 0));
 
-        assertThatExceptionOfType(PersonNotFoundException.class)
+        assertThatExceptionOfType(NotFoundException.class)
                 .isThrownBy(() -> service.register("P999", Type.IN, Origin.WEB));
-        assertThatExceptionOfType(PersonNotFoundException.class).isThrownBy(() -> service.isPresent("P999"));
+        assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.isPresent("P999"));
     }
 
     @Test

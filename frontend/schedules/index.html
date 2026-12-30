@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Horarios | Control de presencia</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../shared/styles.css">
+    <link rel="stylesheet" href="schedules.css">
+    <script type="module" src="schedules.js"></script>
+</head>
+<body class="schedules">
+<nav class="menu">
+    <strong>Control de presencia</strong>
+    <a href="../clock/">Fichar</a>
+    <a href="../reports/">Consulta</a>
+    <a href="../schedules/" aria-current="page">Horarios</a>
+</nav>
+<main>
+    <h1>Definir horarios</h1>
+    <form id="schedule-form" class="card">
+        <h2>Nuevo horario</h2>
+        <div class="fields">
+            <label>Nombre <input name="name" required placeholder="Oficina de tarde"></label>
+            <label>Tipo
+                <select name="type">
+                    <option value="CONTINUOUS">Corrido</option>
+                    <option value="SPLIT">Partido</option>
+                    <option value="ROTATING">Turnos rotatorios</option>
+                    <option value="ON_CALL">Guardias</option>
+                </select>
+            </label>
+            <label>Tolerancia (minutos)
+                <input name="tolerance" type="number" min="0" value="10" required>
+            </label>
+            <label class="check"><input name="holidays" type="checkbox"> Se trabaja en festivos</label>
+        </div>
+
+        <fieldset id="days" data-types="CONTINUOUS SPLIT">
+            <legend>Días de trabajo</legend>
+            <label class="check"><input type="checkbox" value="MONDAY" checked> Lunes</label>
+            <label class="check"><input type="checkbox" value="TUESDAY" checked> Martes</label>
+            <label class="check"><input type="checkbox" value="WEDNESDAY" checked> Miércoles</label>
+            <label class="check"><input type="checkbox" value="THURSDAY" checked> Jueves</label>
+            <label class="check"><input type="checkbox" value="FRIDAY" checked> Viernes</label>
+            <label class="check"><input type="checkbox" value="SATURDAY"> Sábado</label>
+            <label class="check"><input type="checkbox" value="SUNDAY"> Domingo</label>
+        </fieldset>
+        <fieldset data-types="CONTINUOUS SPLIT">
+            <legend>Horas</legend>
+            <div id="slots"></div>
+            <button id="add-slot" type="button" class="secondary">Añadir tramo</button>
+        </fieldset>
+        <fieldset data-types="ROTATING">
+            <legend>Ciclo de turnos, un turno por día</legend>
+            <label class="short">Primer día del ciclo <input name="cycleStart" type="date" required></label>
+            <div id="shifts"></div>
+            <button id="add-shift" type="button" class="secondary">Añadir día</button>
+        </fieldset>
+        <fieldset data-types="ON_CALL">
+            <legend>Guardias</legend>
+            <div id="duties"></div>
+            <button id="add-duty" type="button" class="secondary">Añadir guardia</button>
+        </fieldset>
+
+        <h3>Vista previa</h3>
+        <div id="preview" class="preview"></div>
+        <button>Guardar horario</button>
+        <p class="message" role="status"></p>
+    </form>
+
+    <form id="assignment-form" class="card">
+        <h2>Asignar un horario</h2>
+        <div class="fields">
+            <label>Horario <select name="schedule" required></select></label>
+            <label>Para <select name="target" required></select></label>
+            <label>Desde <input name="from" type="date" required></label>
+            <label>Hasta (opcional) <input name="to" type="date"></label>
+            <button>Asignar</button>
+        </div>
+        <p class="message" role="status"></p>
+        <ul id="assignments" class="list"></ul>
+    </form>
+
+    <form id="holiday-form" class="card">
+        <h2>Festivos</h2>
+        <div class="fields">
+            <label>Fecha <input name="date" type="date" required></label>
+            <label>Nombre <input name="name" required></label>
+            <button>Añadir festivo</button>
+        </div>
+        <p class="message" role="status"></p>
+        <ul id="holidays" class="list"></ul>
+    </form>
+
+    <form id="exception-form" class="card">
+        <h2>Permisos y horarios especiales</h2>
+        <p>Si no pones horas, la persona libra esos días.</p>
+        <div class="fields">
+            <label>Persona <select name="person" required></select></label>
+            <label>Motivo <input name="reason" required></label>
+            <label>Desde <input name="from" type="date" required></label>
+            <label>Hasta (opcional) <input name="to" type="date"></label>
+            <label>Entrada (opcional) <input name="start" type="time"></label>
+            <label>Salida (opcional) <input name="end" type="time"></label>
+            <button>Guardar</button>
+        </div>
+        <p class="message" role="status"></p>
+        <ul id="exceptions" class="list"></ul>
+    </form>
+</main>
+
+<template id="slot-row">
+    <div class="row">
+        <label>Entrada <input name="start" type="time" value="08:00" required></label>
+        <label>Salida <input name="end" type="time" value="15:00" required></label>
+        <button type="button" class="secondary remove">Quitar</button>
+    </div>
+</template>
+<template id="shift-row">
+    <div class="row">
+        <label>Turno <input name="shift" value="Mañana" required></label>
+        <label>Entrada <input name="start" type="time" value="08:00" required></label>
+        <label>Salida <input name="end" type="time" value="15:00" required></label>
+        <label class="check"><input name="off" type="checkbox"> Libre</label>
+        <button type="button" class="secondary remove">Quitar</button>
+    </div>
+</template>
+<template id="duty-row">
+    <div class="row">
+        <label>Empieza <input name="start" type="datetime-local" required></label>
+        <label>Horas <input name="hours" type="number" min="1" value="24" required></label>
+        <label>Modalidad
+            <select name="mode">
+                <option value="ON_SITE">Presencial</option>
+                <option value="REMOTE">Localizada</option>
+            </select>
+        </label>
+        <button type="button" class="secondary remove">Quitar</button>
+    </div>
+</template>
+</body>
+</html>

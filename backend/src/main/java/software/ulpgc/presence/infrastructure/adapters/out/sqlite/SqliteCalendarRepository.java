@@ -5,6 +5,7 @@ import software.ulpgc.presence.architecture.domain.calendar.AssignmentTarget;
 import software.ulpgc.presence.architecture.domain.calendar.AssignmentTarget.ToGroup;
 import software.ulpgc.presence.architecture.domain.calendar.AssignmentTarget.ToPerson;
 import software.ulpgc.presence.architecture.domain.calendar.DatePeriod;
+import software.ulpgc.presence.architecture.domain.calendar.Holiday;
 import software.ulpgc.presence.architecture.domain.calendar.ScheduleException;
 import software.ulpgc.presence.architecture.domain.calendar.WorkCalendar;
 import software.ulpgc.presence.architecture.domain.schedule.Schedule;
@@ -33,7 +34,7 @@ public final class SqliteCalendarRepository implements CalendarRepository {
 
     @Override
     public WorkCalendar current() {
-        return new WorkCalendar(assignments(), holidays(), exceptions());
+        return new WorkCalendar(assignments(), holidayDates(), exceptions());
     }
 
     @Override
@@ -46,8 +47,14 @@ public final class SqliteCalendarRepository implements CalendarRepository {
     }
 
     @Override
-    public void addHoliday(LocalDate date, String name) {
-        database.execute("INSERT INTO holidays VALUES (?, ?)", date.toString(), name);
+    public void addHoliday(Holiday holiday) {
+        database.execute("INSERT INTO holidays VALUES (?, ?)", holiday.date().toString(), holiday.name());
+    }
+
+    @Override
+    public List<Holiday> holidays() {
+        return database.query("SELECT * FROM holidays ORDER BY date",
+                row -> new Holiday(LocalDate.parse(row.getString("date")), row.getString("name")));
     }
 
     @Override
@@ -71,8 +78,8 @@ public final class SqliteCalendarRepository implements CalendarRepository {
                 row.getString("id"), schedulesById.get(row.getString("schedule_id")), toTarget(row), toPeriod(row)));
     }
 
-    private Set<LocalDate> holidays() {
-        return Set.copyOf(database.query("SELECT date FROM holidays", row -> LocalDate.parse(row.getString("date"))));
+    private Set<LocalDate> holidayDates() {
+        return holidays().stream().map(Holiday::date).collect(Collectors.toSet());
     }
 
     private List<ScheduleException> exceptions() {

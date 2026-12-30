@@ -7,6 +7,7 @@ import software.ulpgc.presence.architecture.domain.calendar.Assignment;
 import software.ulpgc.presence.architecture.domain.calendar.AssignmentTarget.ToGroup;
 import software.ulpgc.presence.architecture.domain.calendar.AssignmentTarget.ToPerson;
 import software.ulpgc.presence.architecture.domain.calendar.DatePeriod;
+import software.ulpgc.presence.architecture.domain.calendar.Holiday;
 import software.ulpgc.presence.architecture.domain.calendar.Person;
 import software.ulpgc.presence.architecture.domain.calendar.ScheduleException;
 import software.ulpgc.presence.architecture.domain.calendar.WorkCalendar;
@@ -54,7 +55,7 @@ class SqliteCalendarRepositoryTest {
 
         calendar.addAssignment(toGroup);
         calendar.addAssignment(toPerson);
-        calendar.addHoliday(MONDAY, "Example holiday");
+        calendar.addHoliday(new Holiday(MONDAY, "Example holiday"));
         calendar.addException(leave);
         calendar.addException(training);
 

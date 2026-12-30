@@ -74,6 +74,36 @@ final class Schema {
                 mode TEXT NOT NULL,
                 PRIMARY KEY (schedule_id, starts_at)
             )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS assignments (
+                id TEXT PRIMARY KEY,
+                schedule_id TEXT NOT NULL REFERENCES schedules(id),
+                person_id TEXT REFERENCES people(id),
+                group_name TEXT,
+                from_date TEXT NOT NULL,
+                to_date TEXT,
+                CHECK ((person_id IS NULL) <> (group_name IS NULL))
+            )
+            """,
+            "CREATE TABLE IF NOT EXISTS holidays (date TEXT PRIMARY KEY, name TEXT NOT NULL)",
+            """
+            CREATE TABLE IF NOT EXISTS schedule_exceptions (
+                id TEXT PRIMARY KEY,
+                person_id TEXT NOT NULL REFERENCES people(id),
+                from_date TEXT NOT NULL,
+                to_date TEXT,
+                reason TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS exception_slots (
+                exception_id TEXT NOT NULL REFERENCES schedule_exceptions(id),
+                position INTEGER NOT NULL,
+                start_time TEXT NOT NULL,
+                end_time TEXT NOT NULL,
+                PRIMARY KEY (exception_id, position)
+            )
             """);
 
     private Schema() {}

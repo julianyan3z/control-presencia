@@ -30,9 +30,9 @@ public final class TimeSheet {
         if (!event.personId().equals(personId)) {
             throw new IllegalArgumentException("The clock event belongs to another person");
         }
-        rejectionOf(event).ifPresent(reason -> {
-            throw new ClockEventRejectedException(reason);
-        });
+        if (!events.isEmpty()) checkAgainstLast(event);
+        if (event.type() == IN) checkClockIn(event);
+        else checkClockOut();
         events.add(event);
     }
 
@@ -43,36 +43,43 @@ public final class TimeSheet {
     public List<WorkSession> sessions() {
         List<WorkSession> sessions = new ArrayList<>();
         for (int i = 0; i < events.size(); i++) {
-            if (events.get(i).type() == IN) sessions.add(new WorkSession(events.get(i).at(), clockOutAfter(i)));
+            if (events.get(i).type() == IN) sessions.add(sessionStartingAt(i));
         }
         return sessions;
     }
 
     public Duration worked() {
-        return sessions().stream().map(WorkSession::worked).reduce(Duration.ZERO, Duration::plus);
+        Duration total = Duration.ZERO;
+        for (WorkSession session : sessions()) total = total.plus(session.worked());
+        return total;
     }
 
-    private Optional<LocalDateTime> clockOutAfter(int index) {
-        return events.stream().skip(index + 1).limit(1)
-                .filter(next -> next.type() == OUT)
-                .map(ClockEvent::at)
-                .findFirst();
+    private WorkSession sessionStartingAt(int index) {
+        LocalDateTime start = events.get(index).at();
+        boolean hasClockOut = index + 1 < events.size() && events.get(index + 1).type() == OUT;
+        return hasClockOut
+                ? new WorkSession(start, Optional.of(events.get(index + 1).at()))
+                : new WorkSession(start, Optional.empty());
     }
 
-    private Optional<Reason> rejectionOf(ClockEvent event) {
-        if (!events.isEmpty()) {
-            ClockEvent last = events.getLast();
-            Duration elapsed = Duration.between(last.at(), event.at());
-            if (event.type() == last.type() && elapsed.abs().compareTo(DUPLICATE_WINDOW) < 0) {
-                return Optional.of(Reason.DUPLICATED);
-            }
-            if (!elapsed.isPositive()) return Optional.of(Reason.OUT_OF_ORDER);
-        }
-        if (event.type() == IN) return isWorkingAt(event.at()) ? Optional.of(Reason.ALREADY_CLOCKED_IN) : Optional.empty();
-        return isPresent() ? Optional.empty() : Optional.of(Reason.NOT_CLOCKED_IN);
+    private void checkAgainstLast(ClockEvent event) {
+        ClockEvent last = events.getLast();
+        Duration elapsed = Duration.between(last.at(), event.at());
+        if (event.type() == last.type() && elapsed.abs().compareTo(DUPLICATE_WINDOW) < 0) reject(Reason.DUPLICATED);
+        if (!elapsed.isPositive()) reject(Reason.OUT_OF_ORDER);
     }
 
-    private boolean isWorkingAt(LocalDateTime moment) {
-        return isPresent() && Duration.between(events.getLast().at(), moment).compareTo(FORGOTTEN_CLOCK_OUT) < 0;
+    private void checkClockIn(ClockEvent event) {
+        if (!isPresent()) return;
+        Duration inside = Duration.between(events.getLast().at(), event.at());
+        if (inside.compareTo(FORGOTTEN_CLOCK_OUT) < 0) reject(Reason.ALREADY_CLOCKED_IN);
+    }
+
+    private void checkClockOut() {
+        if (!isPresent()) reject(Reason.NOT_CLOCKED_IN);
+    }
+
+    private static void reject(Reason reason) {
+        throw new ClockEventRejectedException(reason);
     }
 }

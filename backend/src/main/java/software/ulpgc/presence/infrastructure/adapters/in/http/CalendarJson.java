@@ -9,7 +9,6 @@ import software.ulpgc.presence.architecture.domain.calendar.Holiday;
 import software.ulpgc.presence.architecture.domain.calendar.Person;
 import software.ulpgc.presence.architecture.domain.calendar.ScheduleException;
 import software.ulpgc.presence.architecture.domain.schedule.TimeSlot;
-import software.ulpgc.presence.infrastructure.adapters.in.http.ScheduleJson.SlotJson;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -63,7 +62,7 @@ final class CalendarJson {
         static ExceptionJson from(ScheduleException exception) {
             return new ExceptionJson(exception.id(), exception.personId(), exception.period().from().toString(),
                     endOf(exception.period()), exception.reason(),
-                    exception.slots().stream().map(SlotJson::from).toList());
+                    SlotJson.fromAll(exception.slots()));
         }
 
         DatePeriod period() {
@@ -71,7 +70,7 @@ final class CalendarJson {
         }
 
         List<TimeSlot> timeSlots() {
-            return slots == null ? List.of() : slots.stream().map(SlotJson::toDomain).toList();
+            return slots == null ? List.of() : SlotJson.toDomain(slots);
         }
     }
 

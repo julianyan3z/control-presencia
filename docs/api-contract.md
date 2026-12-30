@@ -12,6 +12,8 @@ Comunicación por HTTP con cuerpos JSON en UTF-8. Dirección por defecto: `http:
 | GET | `/health` | Indica si el backend funciona | 200 |
 | GET, POST | `/people` | Lista o crea personas | 200, 201 |
 | GET | `/people/{id}/presence` | Indica si la persona está dentro | 200 |
+| GET | `/people/{id}/clock-events?from=&to=` | Fichajes de una persona en un periodo | 200 |
+| GET | `/people/{id}/attendance?from=&to=` | Horas, estado e incidencias de cada día | 200 |
 | POST | `/clock-events` | Registra una entrada o una salida | 201 |
 | GET, POST | `/schedules` | Lista o crea horarios | 200, 201 |
 | GET, POST | `/assignments` | Lista o crea asignaciones de horario | 200, 201 |
@@ -45,6 +47,37 @@ Respuesta:
 ```json
 {"personId": "P001", "present": true}
 ```
+
+### Consulta de asistencia
+
+`from` y `to` son obligatorios, se incluyen los dos y no pueden abarcar más de un año.
+
+```json
+{"personId": "P001", "expectedMinutes": 420, "workedMinutes": 385, "balanceMinutes": -35,
+ "days": [
+   {"date": "2027-01-12", "status": "WITH_INCIDENTS",
+    "expectedMinutes": 420, "workedMinutes": 385, "balanceMinutes": -35,
+    "planned": [{"start": "2027-01-12T08:00", "end": "2027-01-12T15:00", "attendanceRequired": true}],
+    "sessions": [{"start": "2027-01-12T08:35", "end": "2027-01-12T15:00"}],
+    "incidents": [{"type": "LATE_ARRIVAL", "plannedStart": "2027-01-12T08:00", "minutes": 35}]}
+ ]}
+```
+
+- Las horas esperadas solo cuentan los tramos que ya han terminado.
+- Una sesión sin `end` sigue abierta y todavía no suma horas.
+
+| Estado | Significado |
+| --- | --- |
+| `DAY_OFF` | No tiene que trabajar |
+| `PENDING` | Tiene que trabajar, pero aún no toca |
+| `PRESENT` | Está dentro ahora |
+| `COMPLETED` | Jornada sin incidencias |
+| `LATE` | Debería haber entrado y no lo ha hecho |
+| `ABSENT` | No ha fichado |
+| `MISSING_CLOCK_OUT` | Falta fichar la salida |
+| `WITH_INCIDENTS` | Ha trabajado, con algún retraso, salida temprana o tramo sin fichar |
+
+Los tipos de incidencia son `LATE_ARRIVAL`, `EARLY_DEPARTURE`, `ABSENCE` y `MISSING_CLOCK_OUT`.
 
 ### Horario
 

@@ -3,7 +3,7 @@
 Proyecto extraordinario de Ingeniería de Software 2 (ULPGC): sistema para registrar asistencia,
 definir horarios y consultar su cumplimiento.
 
-> Proyecto en desarrollo. De momento incluye el backend con su API. Faltan la consulta de informes y los frontends.
+> Proyecto en desarrollo. De momento incluye el backend con su API. Faltan los frontends.
 
 ## Requisitos
 
@@ -35,6 +35,7 @@ Se configura con variables de entorno:
 | `PRESENCE_EXAMPLE_DATA` | `true` | Cargar datos de ejemplo si la base de datos está vacía |
 
 Los datos de ejemplo son cuatro personas ficticias, de `P001` a `P004`, con un horario de cada tipo.
+Incluyen fichajes de la semana anterior con un retraso, una salida temprana y una salida sin fichar.
 Para empezar de cero, para el backend y borra el archivo `presence.db`.
 
 ## Tipos de horario
@@ -77,6 +78,14 @@ La sesión olvidada queda abierta y no suma horas.
 | `MISSING_CLOCK_OUT` | Han pasado más de 2 horas desde el final del tramo sin fichar la salida |
 
 En un horario partido se evalúa cada tramo por separado. Las guardias localizadas no generan incidencias.
+
+## Consulta
+
+`AttendanceCalculator` calcula, para cada día, el estado, las horas esperadas, las trabajadas y las incidencias.
+Una sesión cuenta para el día del turno al que pertenece: quien entra a las 00:30 en un turno de noche
+sigue trabajando en el turno del día anterior.
+
+Una ausencia resta las horas del tramo. Si la persona tiene una excepción ese día, no se espera que trabaje.
 
 ## Arquitectura del backend
 

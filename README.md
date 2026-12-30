@@ -3,7 +3,7 @@
 Proyecto extraordinario de Ingeniería de Software 2 (ULPGC): sistema para registrar asistencia,
 definir horarios y consultar su cumplimiento.
 
-> Proyecto en desarrollo. De momento incluye el modelo de dominio de los horarios, su asignación, los fichajes y las incidencias.
+> Proyecto en desarrollo. De momento incluye el dominio, el caso de uso de fichar y el guardado en SQLite.
 
 ## Requisitos
 
@@ -56,3 +56,22 @@ La sesión olvidada queda abierta y no suma horas.
 | `MISSING_CLOCK_OUT` | Han pasado más de 2 horas desde el final del tramo sin fichar la salida |
 
 En un horario partido se evalúa cada tramo por separado. Las guardias localizadas no generan incidencias.
+
+## Arquitectura del backend
+
+El backend sigue una arquitectura hexagonal. Las dependencias apuntan siempre hacia el dominio.
+
+| Paquete | Contenido |
+| --- | --- |
+| `architecture.domain` | Reglas de horarios, calendario, fichajes e incidencias |
+| `architecture.ports.in` | Operaciones que ofrece la aplicación, como `AttendanceUseCases` |
+| `architecture.ports.out` | Lo que la aplicación necesita de fuera: `PersonRepository`, `ClockEventRepository` y `WorkCalendarProvider` |
+| `architecture.usecases` | Implementación de los casos de uso, como `AttendanceService` |
+| `infrastructure.adapters.out.sqlite` | Repositorios que guardan los datos en SQLite |
+
+`AttendanceService` usa siempre la hora del servidor. Para entrar hace falta un horario asignado en esa fecha;
+para salir no, porque un turno de noche puede terminar cuando la asignación ya ha acabado.
+
+## Trazabilidad
+
+Los fichajes solo se pueden añadir. Dos disparadores de la base de datos impiden modificarlos o borrarlos.

@@ -86,4 +86,8 @@ button:hover:not(:disabled) { filter: brightness(0.92); }
 .message.good { color: var(--good); }
 .message.bad { color: var(--bad); }
 
+@media (max-width: 30rem) {
+    .menu strong { width: 100%; }
+}
+
 [hidden] { display: none !important; }

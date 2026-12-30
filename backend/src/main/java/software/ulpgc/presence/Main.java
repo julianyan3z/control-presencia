@@ -2,6 +2,7 @@ package software.ulpgc.presence;
 
 import software.ulpgc.presence.architecture.usecases.AttendanceService;
 import software.ulpgc.presence.architecture.usecases.PeopleService;
+import software.ulpgc.presence.architecture.usecases.ReportService;
 import software.ulpgc.presence.architecture.usecases.ScheduleService;
 import software.ulpgc.presence.infrastructure.adapters.in.http.HttpApi;
 import software.ulpgc.presence.infrastructure.adapters.out.sqlite.SqliteCalendarRepository;
@@ -33,8 +34,9 @@ public final class Main {
         var people = new PeopleService(personRepository);
         var schedules = new ScheduleService(scheduleRepository, calendarRepository, personRepository);
         var attendance = new AttendanceService(personRepository, clockEventRepository, calendarRepository, clock);
+        var reports = new ReportService(personRepository, clockEventRepository, calendarRepository, clock);
         if (configuration.exampleData()) new ExampleData(people, schedules).addIfEmpty(LocalDate.now(clock));
-        return new HttpApi(people, schedules, attendance);
+        return new HttpApi(people, schedules, attendance, reports);
     }
 
     private static void closeOnExit(HttpApi api, SqliteDatabase database) {

@@ -9,6 +9,7 @@ import software.ulpgc.presence.architecture.domain.calendar.Person;
 import software.ulpgc.presence.architecture.domain.schedule.Schedule;
 import software.ulpgc.presence.architecture.ports.in.AttendanceUseCases;
 import software.ulpgc.presence.architecture.ports.in.PeopleUseCases;
+import software.ulpgc.presence.architecture.ports.in.ReportUseCases;
 import software.ulpgc.presence.architecture.ports.in.ScheduleUseCases;
 import software.ulpgc.presence.infrastructure.adapters.in.http.CalendarJson.AssignmentJson;
 import software.ulpgc.presence.infrastructure.adapters.in.http.CalendarJson.ExceptionJson;
@@ -23,12 +24,15 @@ public final class HttpApi implements AutoCloseable {
     private final PeopleUseCases people;
     private final ScheduleUseCases schedules;
     private final AttendanceUseCases attendance;
+    private final ReportUseCases reports;
     private final Javalin server;
 
-    public HttpApi(PeopleUseCases people, ScheduleUseCases schedules, AttendanceUseCases attendance) {
+    public HttpApi(PeopleUseCases people, ScheduleUseCases schedules,
+                   AttendanceUseCases attendance, ReportUseCases reports) {
         this.people = people;
         this.schedules = schedules;
         this.attendance = attendance;
+        this.reports = reports;
         this.server = Javalin.create(config -> {
             config.startup.showJavalinBanner = false;
             addRoutes(config.routes);
@@ -53,6 +57,7 @@ public final class HttpApi implements AutoCloseable {
         addPeopleRoutes(routes);
         addScheduleRoutes(routes);
         addCalendarRoutes(routes);
+        new ReportRoutes(gson, reports).addTo(routes);
         new ErrorRoutes(gson).addTo(routes);
     }
 
@@ -152,11 +157,4 @@ public final class HttpApi implements AutoCloseable {
     private record PresenceJson(String personId, boolean present) {}
 
     private record ClockEventRequest(String personId, String type) {}
-
-    private record ClockEventJson(String personId, String type, String at, String origin) {
-        static ClockEventJson from(ClockEvent event) {
-            return new ClockEventJson(event.personId(), event.type().name(),
-                    event.at().toString(), event.origin().name());
-        }
-    }
 }

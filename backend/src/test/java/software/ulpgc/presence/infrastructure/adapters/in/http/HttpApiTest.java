@@ -7,6 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import software.ulpgc.presence.architecture.usecases.AttendanceService;
 import software.ulpgc.presence.architecture.usecases.PeopleService;
+import software.ulpgc.presence.architecture.usecases.ReportService;
 import software.ulpgc.presence.architecture.usecases.ScheduleService;
 import software.ulpgc.presence.infrastructure.adapters.out.sqlite.SqliteCalendarRepository;
 import software.ulpgc.presence.infrastructure.adapters.out.sqlite.SqliteClockEventRepository;
@@ -40,8 +41,10 @@ class HttpApiTest {
         var schedules = new SqliteScheduleRepository(database);
         var calendar = new SqliteCalendarRepository(database, schedules);
         var clock = Clock.fixed(Instant.parse("2027-01-11T08:00:00Z"), ZoneOffset.UTC);
+        var events = new SqliteClockEventRepository(database);
         api = new HttpApi(new PeopleService(people), new ScheduleService(schedules, calendar, people),
-                new AttendanceService(people, new SqliteClockEventRepository(database), calendar, clock));
+                new AttendanceService(people, events, calendar, clock),
+                new ReportService(people, events, calendar, clock));
         api.start(0);
         post("/api/people", "{'id':'P001','name':'Example Person','group':'office'}");
     }
@@ -97,6 +100,30 @@ class HttpApiTest {
         assertError(post("/api/assignments", "{'scheduleId':'unknown','personId':'P001','from':'2027-01-01'}"),
                 404, "SCHEDULE_NOT_FOUND");
         assertError(get("/api/unknown"), 404, "HTTP_404");
+    }
+
+    @Test
+    void reports_the_attendance_of_a_period() throws Exception {
+        post("/api/schedules", OFFICE);
+        post("/api/assignments", "{'scheduleId':'office','personId':'P001','from':'2027-01-01'}");
+        post("/api/clock-events", "{'personId':'P001','type':'IN'}");
+
+        assertThat(get("/api/people/P001/attendance?from=2027-01-04&to=2027-01-11").body())
+                .startsWith("{\"personId\":\"P001\",\"expectedMinutes\":420,\"workedMinutes\":0,\"balanceMinutes\":-420")
+                .contains("\"date\":\"2027-01-04\",\"status\":\"ABSENT\"")
+                .contains("\"date\":\"2027-01-11\",\"status\":\"PRESENT\"");
+        assertThat(get("/api/people/P001/clock-events?from=2027-01-11&to=2027-01-11").body()).contains("\"IN\"");
+        assertThat(get("/api/people/P001/clock-events?from=2027-01-04&to=2027-01-10").body()).isEqualTo("[]");
+    }
+
+    @Test
+    void checks_the_period_of_a_report() throws Exception {
+        String path = "/api/people/P001/attendance";
+
+        assertError(get(path), 400, "INVALID_DATA");
+        assertError(get(path + "?from=2027-01-11&to=2027-01-10"), 400, "INVALID_DATA");
+        assertError(get(path + "?from=2020-01-01&to=2027-01-01"), 400, "INVALID_DATA");
+        assertError(get("/api/people/P999/attendance?from=2027-01-11&to=2027-01-11"), 404, "PERSON_NOT_FOUND");
     }
 
     @Test

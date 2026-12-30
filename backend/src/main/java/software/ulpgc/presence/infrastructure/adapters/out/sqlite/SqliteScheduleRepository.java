@@ -32,26 +32,7 @@ public final class SqliteScheduleRepository implements ScheduleRepository {
 
     @Override
     public void add(Schedule schedule) {
-        database.transaction(() -> {
-            switch (schedule) {
-                case ContinuousSchedule continuous -> {
-                    addSchedule(continuous.info(), "CONTINUOUS", null);
-                    addDaysAndSlots(continuous.info().id(), continuous.days(), List.of(continuous.slot()));
-                }
-                case SplitSchedule split -> {
-                    addSchedule(split.info(), "SPLIT", null);
-                    addDaysAndSlots(split.info().id(), split.days(), split.slots());
-                }
-                case RotatingShiftSchedule rotating -> {
-                    addSchedule(rotating.info(), "ROTATING", rotating.cycleStart());
-                    addShifts(rotating.info().id(), rotating.cycle());
-                }
-                case OnCallSchedule onCall -> {
-                    addSchedule(onCall.info(), "ON_CALL", null);
-                    addDuties(onCall.info().id(), onCall.duties());
-                }
-            }
-        });
+        database.transaction(() -> insert(schedule));
     }
 
     @Override
@@ -62,6 +43,35 @@ public final class SqliteScheduleRepository implements ScheduleRepository {
     @Override
     public List<Schedule> findAll() {
         return database.query("SELECT * FROM schedules ORDER BY id", this::toSchedule);
+    }
+
+    private void insert(Schedule schedule) {
+        switch (schedule) {
+            case ContinuousSchedule continuous -> insertContinuous(continuous);
+            case SplitSchedule split -> insertSplit(split);
+            case RotatingShiftSchedule rotating -> insertRotating(rotating);
+            case OnCallSchedule onCall -> insertOnCall(onCall);
+        }
+    }
+
+    private void insertContinuous(ContinuousSchedule schedule) {
+        addSchedule(schedule.info(), "CONTINUOUS", null);
+        addDaysAndSlots(schedule.info().id(), schedule.days(), List.of(schedule.slot()));
+    }
+
+    private void insertSplit(SplitSchedule schedule) {
+        addSchedule(schedule.info(), "SPLIT", null);
+        addDaysAndSlots(schedule.info().id(), schedule.days(), schedule.slots());
+    }
+
+    private void insertRotating(RotatingShiftSchedule schedule) {
+        addSchedule(schedule.info(), "ROTATING", schedule.cycleStart());
+        addShifts(schedule.info().id(), schedule.cycle());
+    }
+
+    private void insertOnCall(OnCallSchedule schedule) {
+        addSchedule(schedule.info(), "ON_CALL", null);
+        addDuties(schedule.info().id(), schedule.duties());
     }
 
     private void addSchedule(ScheduleInfo info, String type, LocalDate cycleStart) {

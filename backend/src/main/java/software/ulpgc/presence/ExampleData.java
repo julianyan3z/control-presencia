@@ -37,22 +37,31 @@ final class ExampleData {
 
     void addIfEmpty(LocalDate today) {
         if (!people.findAll().isEmpty() || !schedules.findAll().isEmpty()) return;
+        addPeople();
+        addSchedules(today);
+        addHolidays(today.getYear());
+        addHolidays(today.getYear() + 1);
+    }
+
+    private void addPeople() {
         people.add(new Person("P001", "Persona Oficina", "oficina"));
         people.add(new Person("P002", "Persona Restaurante", "restaurante"));
         people.add(new Person("P003", "Persona Planta", "hospital"));
         people.add(new Person("P004", "Persona Guardia", "hospital"));
+    }
 
+    private void addSchedules(LocalDate today) {
         LocalDate start = today.withDayOfMonth(1);
         assign(office(), new ToGroup("oficina"), start);
         assign(restaurant(), new ToGroup("restaurante"), start);
         assign(hospitalWard(start), new ToGroup("hospital"), start);
         assign(hospitalOnCall(today), new ToPerson("P004"), start);
+    }
 
-        for (int year = today.getYear(); year <= today.getYear() + 1; year++) {
-            schedules.addHoliday(new Holiday(LocalDate.of(year, 1, 1), "Año Nuevo"));
-            schedules.addHoliday(new Holiday(LocalDate.of(year, 5, 30), "Día de Canarias"));
-            schedules.addHoliday(new Holiday(LocalDate.of(year, 12, 25), "Navidad"));
-        }
+    private void addHolidays(int year) {
+        schedules.addHoliday(new Holiday(LocalDate.of(year, 1, 1), "Año Nuevo"));
+        schedules.addHoliday(new Holiday(LocalDate.of(year, 5, 30), "Día de Canarias"));
+        schedules.addHoliday(new Holiday(LocalDate.of(year, 12, 25), "Navidad"));
     }
 
     private void assign(Schedule schedule, AssignmentTarget target, LocalDate start) {

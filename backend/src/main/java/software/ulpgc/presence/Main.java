@@ -17,9 +17,14 @@ import java.time.LocalDate;
 public final class Main {
     public static void main(String[] args) {
         Configuration configuration = Configuration.from(System.getenv());
-        Clock clock = Clock.system(configuration.zone());
         SqliteDatabase database = new SqliteDatabase(configuration.databaseFile());
+        HttpApi api = createApi(configuration, database);
+        closeOnExit(api, database);
+        api.start(configuration.port());
+    }
 
+    private static HttpApi createApi(Configuration configuration, SqliteDatabase database) {
+        Clock clock = Clock.system(configuration.zone());
         var personRepository = new SqlitePersonRepository(database);
         var scheduleRepository = new SqliteScheduleRepository(database);
         var calendarRepository = new SqliteCalendarRepository(database, scheduleRepository);
@@ -29,12 +34,13 @@ public final class Main {
         var schedules = new ScheduleService(scheduleRepository, calendarRepository, personRepository);
         var attendance = new AttendanceService(personRepository, clockEventRepository, calendarRepository, clock);
         if (configuration.exampleData()) new ExampleData(people, schedules).addIfEmpty(LocalDate.now(clock));
+        return new HttpApi(people, schedules, attendance);
+    }
 
-        HttpApi api = new HttpApi(people, schedules, attendance);
+    private static void closeOnExit(HttpApi api, SqliteDatabase database) {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             api.close();
             database.close();
         }));
-        api.start(configuration.port());
     }
 }

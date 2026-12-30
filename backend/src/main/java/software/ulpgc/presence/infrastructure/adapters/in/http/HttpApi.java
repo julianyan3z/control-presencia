@@ -28,13 +28,14 @@ public final class HttpApi implements AutoCloseable {
     private final Javalin server;
 
     public HttpApi(PeopleUseCases people, ScheduleUseCases schedules,
-                   AttendanceUseCases attendance, ReportUseCases reports) {
+                   AttendanceUseCases attendance, ReportUseCases reports, String webOrigin) {
         this.people = people;
         this.schedules = schedules;
         this.attendance = attendance;
         this.reports = reports;
         this.server = Javalin.create(config -> {
             config.startup.showJavalinBanner = false;
+            config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> rule.allowHost(webOrigin)));
             addRoutes(config.routes);
         });
     }

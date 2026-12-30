@@ -31,6 +31,7 @@ class HttpApiTest {
     private static final String OFFICE = """
             {"id":"office","type":"CONTINUOUS","name":"Office","toleranceMinutes":10,"worksOnHolidays":false,\
             "days":["MONDAY"],"slots":[{"start":"08:00","end":"15:00"}]}""";
+    private static final String WEB = "http://localhost:8081";
     private final HttpClient client = HttpClient.newHttpClient();
     private final SqliteDatabase database = new SqliteDatabase(":memory:");
     private HttpApi api;
@@ -44,7 +45,7 @@ class HttpApiTest {
         var events = new SqliteClockEventRepository(database);
         api = new HttpApi(new PeopleService(people), new ScheduleService(schedules, calendar, people),
                 new AttendanceService(people, events, calendar, clock),
-                new ReportService(people, events, calendar, clock));
+                new ReportService(people, events, calendar, clock), WEB);
         api.start(0);
         post("/api/people", "{'id':'P001','name':'Example Person','group':'office'}");
     }
@@ -127,6 +128,12 @@ class HttpApiTest {
     }
 
     @Test
+    void only_accepts_the_browser_origin_of_the_webs() throws Exception {
+        assertThat(getFrom(WEB).headers().firstValue("Access-Control-Allow-Origin")).contains(WEB);
+        assertThat(getFrom("http://other.test").headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
+    }
+
+    @Test
     void manages_holidays_and_exceptions() throws Exception {
         post("/api/holidays", "{'date':'2027-05-30','name':'Example'}");
         post("/api/exceptions", "{'personId':'P001','from':'2027-02-01','to':'2027-02-05','reason':'Leave'}");
@@ -142,6 +149,10 @@ class HttpApiTest {
 
     private HttpResponse<String> get(String path) throws Exception {
         return client.send(request(path).build(), BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> getFrom(String origin) throws Exception {
+        return client.send(request("/api/people").header("Origin", origin).build(), BodyHandlers.ofString());
     }
 
     private HttpResponse<String> post(String path, String json) throws Exception {

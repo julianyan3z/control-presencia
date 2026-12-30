@@ -39,7 +39,7 @@ public final class Main {
             new ExampleData(people, schedules, new ExampleClockEvents(clockEventRepository))
                     .addIfEmpty(LocalDate.now(clock));
         }
-        return new HttpApi(people, schedules, attendance, reports);
+        return new HttpApi(people, schedules, attendance, reports, configuration.webOrigin());
     }
 
     private static void closeOnExit(HttpApi api, SqliteDatabase database) {

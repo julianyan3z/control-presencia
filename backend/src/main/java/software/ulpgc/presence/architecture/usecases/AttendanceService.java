@@ -3,6 +3,7 @@ package software.ulpgc.presence.architecture.usecases;
 import software.ulpgc.presence.architecture.domain.attendance.ClockEvent;
 import software.ulpgc.presence.architecture.domain.attendance.TimeSheet;
 import software.ulpgc.presence.architecture.domain.calendar.Person;
+import software.ulpgc.presence.architecture.domain.calendar.WorkCalendar;
 import software.ulpgc.presence.architecture.ports.in.AttendanceUseCases;
 import software.ulpgc.presence.architecture.ports.out.ClockEventRepository;
 import software.ulpgc.presence.architecture.ports.out.PersonRepository;
@@ -51,9 +52,10 @@ public final class AttendanceService implements AttendanceUseCases {
     }
 
     private void requireSchedule(Person person, LocalDate date) {
-        if (calendar.current().scheduleFor(person, date).isEmpty()) {
-            throw new NoAssignedScheduleException(person.id(), date);
-        }
+        WorkCalendar current = calendar.current();
+        if (current.scheduleFor(person, date).isPresent()) return;
+        if (current.hasAssignmentsFor(person)) throw new DateOutOfPeriodException(person.id(), date);
+        throw new NoAssignedScheduleException(person.id(), date);
     }
 
     private TimeSheet timeSheetOf(String personId) {

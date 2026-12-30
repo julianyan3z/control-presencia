@@ -64,8 +64,17 @@ class AttendanceServiceTest {
         serviceAt(MONDAY.atTime(23, 0)).register("P001", Type.IN, Origin.WEB);
         serviceAt(MONDAY.plusDays(1).atTime(7, 0)).register("P001", Type.OUT, Origin.WEB);
 
-        assertThatExceptionOfType(NoAssignedScheduleException.class)
+        assertThatExceptionOfType(DateOutOfPeriodException.class)
                 .isThrownBy(() -> serviceAt(MONDAY.plusDays(1).atTime(8, 0)).register("P001", Type.IN, Origin.WEB));
+    }
+
+    @Test
+    void cannot_clock_in_without_any_schedule() {
+        AttendanceService service = new AttendanceService(new OnePerson(), events,
+                () -> new WorkCalendar(List.of(), Set.of(), List.of()), Clock.systemUTC());
+
+        assertThatExceptionOfType(NoAssignedScheduleException.class)
+                .isThrownBy(() -> service.register("P001", Type.IN, Origin.WEB));
     }
 
     private AttendanceService serviceAt(LocalDateTime now) {

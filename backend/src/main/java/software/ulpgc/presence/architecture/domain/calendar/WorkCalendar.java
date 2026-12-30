@@ -28,6 +28,10 @@ public record WorkCalendar(List<Assignment> assignments, Set<LocalDate> holidays
                 .map(Assignment::schedule);
     }
 
+    public boolean hasAssignmentsFor(Person person) {
+        return assignments.stream().anyMatch(assignment -> assignment.target().includes(person));
+    }
+
     public List<PlannedInterval> plannedFor(Person person, LocalDate date) {
         return exceptionFor(person, date)
                 .map(exception -> exception.slots().stream().map(slot -> slot.on(date)).toList())

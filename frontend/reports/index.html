@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Consulta | Control de presencia</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../shared/styles.css">
+    <link rel="stylesheet" href="reports.css">
+    <script type="module" src="reports.js"></script>
+</head>
+<body class="reports">
+<nav class="menu">
+    <strong>Control de presencia</strong>
+    <a href="../clock/">Fichar</a>
+    <a href="../reports/" aria-current="page">Consulta</a>
+    <a href="../schedules/">Horarios</a>
+</nav>
+<main>
+    <h1>Consulta de asistencia</h1>
+    <section class="card">
+        <h2>Cómo va el día</h2>
+        <ul id="team" class="team"></ul>
+    </section>
+    <form id="filters" class="card">
+        <div class="fields">
+            <label>Persona <select id="person" required></select></label>
+            <label>Desde <input id="from" type="date" required></label>
+            <label>Hasta <input id="to" type="date" required></label>
+            <label>Mostrar
+                <select id="incident">
+                    <option value="">Todos los días</option>
+                    <option value="ANY">Días con incidencias</option>
+                </select>
+            </label>
+            <button>Consultar</button>
+        </div>
+        <p id="message" class="message" role="status"></p>
+    </form>
+    <section id="report" class="card" hidden>
+        <dl class="totals">
+            <div><dt>Esperadas</dt><dd id="expected"></dd></div>
+            <div><dt>Trabajadas</dt><dd id="worked"></dd></div>
+            <div><dt>Diferencia</dt><dd id="balance"></dd></div>
+        </dl>
+        <div class="scroll">
+            <table>
+                <thead>
+                <tr><th>Día</th><th>Estado</th><th>Horario</th><th>Fichajes</th><th>Trabajadas</th>
+                    <th>Diferencia</th><th>Incidencias</th></tr>
+                </thead>
+                <tbody id="days"></tbody>
+            </table>
+        </div>
+        <p id="empty" hidden>No hay ningún día con esa incidencia en este periodo.</p>
+    </section>
+</main>
+</body>
+</html>

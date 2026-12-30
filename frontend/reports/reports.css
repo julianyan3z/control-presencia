@@ -1,0 +1,19 @@
+.team { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; margin: 0; padding: 0; list-style: none; }
+.team li { display: grid; }
+
+.status { font-weight: 600; }
+.status.good { color: var(--good); }
+.status.warn { color: var(--warn); }
+.status.bad { color: var(--bad); }
+.status.quiet { color: var(--soft); font-weight: 400; }
+
+.totals { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 0 0 1.25rem; }
+.totals dt { color: var(--soft); font-size: 0.9rem; }
+.totals dd { margin: 0; font-size: 1.5rem; }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--soft); font-size: 0.85rem; font-weight: 600; }
+td { white-space: pre-line; }
+td:first-child, td:nth-child(5), td:nth-child(6) { white-space: nowrap; }

@@ -16,12 +16,10 @@ import software.ulpgc.presence.architecture.ports.out.ScheduleRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 public final class SqliteCalendarRepository implements CalendarRepository {
     private final SqliteDatabase database;
@@ -60,26 +58,38 @@ public final class SqliteCalendarRepository implements CalendarRepository {
     @Override
     public void addException(ScheduleException exception) {
         database.transaction(() -> {
-            database.execute("INSERT INTO schedule_exceptions VALUES (?, ?, ?, ?, ?)",
-                    exception.id(), exception.personId(), exception.period().from().toString(),
-                    endOf(exception.period()), exception.reason());
-            for (int i = 0; i < exception.slots().size(); i++) {
-                TimeSlot slot = exception.slots().get(i);
-                database.execute("INSERT INTO exception_slots VALUES (?, ?, ?, ?)",
-                        exception.id(), i, slot.start().toString(), slot.end().toString());
-            }
+            insertException(exception);
+            insertSlots(exception.id(), exception.slots());
         });
     }
 
+    private void insertException(ScheduleException exception) {
+        database.execute("INSERT INTO schedule_exceptions VALUES (?, ?, ?, ?, ?)",
+                exception.id(), exception.personId(), exception.period().from().toString(),
+                endOf(exception.period()), exception.reason());
+    }
+
+    private void insertSlots(String exceptionId, List<TimeSlot> slots) {
+        for (int i = 0; i < slots.size(); i++) {
+            TimeSlot slot = slots.get(i);
+            database.execute("INSERT INTO exception_slots VALUES (?, ?, ?, ?)",
+                    exceptionId, i, slot.start().toString(), slot.end().toString());
+        }
+    }
+
     private List<Assignment> assignments() {
-        Map<String, Schedule> schedulesById = schedules.findAll().stream()
-                .collect(Collectors.toMap(schedule -> schedule.info().id(), Function.identity()));
-        return database.query("SELECT * FROM assignments ORDER BY rowid", row -> new Assignment(
-                row.getString("id"), schedulesById.get(row.getString("schedule_id")), toTarget(row), toPeriod(row)));
+        return database.query("SELECT * FROM assignments ORDER BY rowid", this::toAssignment);
+    }
+
+    private Assignment toAssignment(ResultSet row) throws SQLException {
+        Schedule schedule = schedules.findById(row.getString("schedule_id")).orElseThrow();
+        return new Assignment(row.getString("id"), schedule, toTarget(row), toPeriod(row));
     }
 
     private Set<LocalDate> holidayDates() {
-        return holidays().stream().map(Holiday::date).collect(Collectors.toSet());
+        Set<LocalDate> dates = new HashSet<>();
+        for (Holiday holiday : holidays()) dates.add(holiday.date());
+        return dates;
     }
 
     private List<ScheduleException> exceptions() {
